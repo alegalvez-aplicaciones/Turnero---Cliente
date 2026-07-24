@@ -358,10 +358,18 @@ function vIngreso(msg,esError){
   $('#iAnio').onkeydown=e=>{if(e.key==='Enter')go()};
 }
 
+function modificable(t){
+  // Un turno se puede cambiar o cancelar solo si está reservado y todavía
+  // no empezó (con 30 min de margen, igual que las reservas).
+  if(t.estado!=='reservado')return false;
+  const ahora=new Date(),hoy=iso(ahora),minAhora=ahora.getHours()*60+ahora.getMinutes();
+  if(t.fecha>hoy)return true;
+  if(t.fecha<hoy)return false;
+  return toMin(t.hora)>=minAhora+30;
+}
 function vHome(){
-  const hoy=iso(new Date());
-  const prox=misTurnos.filter(t=>t.estado==='reservado'&&t.fecha>=hoy).sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora));
-  const pasados=misTurnos.filter(t=>!(t.estado==='reservado'&&t.fecha>=hoy))
+  const prox=misTurnos.filter(modificable).sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora));
+  const pasados=misTurnos.filter(t=>!modificable(t))
     .sort((a,b)=>(b.fecha+b.hora).localeCompare(a.fecha+a.hora)).slice(0,6);
   app$.innerHTML=topbar(S.negocio.nombre||'Mis turnos')+`<div class="wrap">
     <p style="color:var(--ink2);margin:-4px 0 18px">Hola, ${esc((yo.nombre||'').split(' ')[0])}.</p>
@@ -547,11 +555,14 @@ app$.addEventListener('click',async e=>{
   if(d.hora){reservaEnCurso.hora=d.hora;return ir('confirmar')}
   if(d.mover){
     const t=misTurnos.find(x=>x.id===d.mover);
+    if(!t||!modificable(t)){toast('Ese turno ya no se puede modificar');return ir('home')}
     reservaEnCurso={servicioId:t.servicioId,fecha:null,hora:null,reprograma:t.id};
     await cargarOcupacion(diasDisponibles().filter(x=>x.abierto).map(x=>x.fecha).slice(0,10));
     return ir('fecha');
   }
   if(d.anular){
+    const t=misTurnos.find(x=>x.id===d.anular);
+    if(!t||!modificable(t)){toast('Ese turno ya no se puede cancelar');return ir('home')}
     if(confirm('¿Seguro que querés cancelar este turno?'))return anular(d.anular);
   }
 });
