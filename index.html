@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pedir turno</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EDEBF3;--card:#FFFFFF;--ink:#181725;--ink2:#605D75;--ink3:#908CA5;
+  --line:#DCD8E8;--accent:#4B3BE0;--accent-soft:#EBE8FF;
+  --danger:#C43C5C;--danger-soft:#FBE7EC;--ok:#0E8F6E;--ok-soft:#E2F5EF;
+  --r:14px;--pad:18px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:'Inter Tight',system-ui,-apple-system,sans-serif;
+  font-size:15.5px;line-height:1.45;overscroll-behavior-y:none;
+  padding:0 0 calc(28px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-weight:800;letter-spacing:-.02em;margin:0}
+button{font-family:inherit;font-size:inherit;border:0;background:none;color:inherit;cursor:pointer}
+input,select{font-family:inherit;font-size:16px;color:var(--ink)}
+.wrap{max-width:520px;margin:0 auto;padding:0 var(--pad)}
+.eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);font-weight:600}
+
+/* topbar */
+.top{position:sticky;top:0;z-index:30;background:var(--bg);padding-top:calc(14px + env(safe-area-inset-top));
+  padding-bottom:12px;border-bottom:1px solid transparent;transition:border-color .2s}
+.top.scrolled{border-color:var(--line)}
+.top .inner{display:flex;align-items:center;gap:12px}
+.back{width:36px;height:36px;border-radius:10px;background:var(--card);border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.back svg{width:18px;height:18px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.top h1{font-size:19px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* pasos */
+.steps{display:flex;gap:5px;margin:0 0 18px}
+.steps i{height:3px;flex:1;border-radius:99px;background:var(--line)}
+.steps i.on{background:var(--accent)}
+
+/* cards y listas */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:10px}
+.card h3{font-size:16px;margin-bottom:4px}
+.card .hint{font-size:13px;color:var(--ink2)}
+
+.pick{width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  padding:14px 16px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pick.on{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.pick .nm{font-weight:600}
+.pick .sub{font-size:12.5px;color:var(--ink2);margin-top:1px}
+.pick .price{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;color:var(--ink2);flex:0 0 auto}
+.pick.on .price{color:var(--accent)}
+
+.strip{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none;scroll-snap-type:x proximity}
+.strip::-webkit-scrollbar{display:none}
+.day{flex:0 0 auto;width:56px;padding:9px 0 10px;border-radius:12px;background:var(--card);text-align:center;
+  border:1px solid var(--line);scroll-snap-align:center}
+.day .dw{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink3);font-weight:600}
+.day .dn{font-size:20px;font-weight:700;line-height:1.2}
+.day .mn{font-size:10px;color:var(--ink3)}
+.day.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.day.on .dw,.day.on .mn{color:#B9B4D6}
+.day[disabled]{opacity:.32}
+
+.hours{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.hour{padding:13px 4px;border-radius:11px;background:var(--card);border:1px solid var(--line);
+  font-family:'JetBrains Mono',monospace;font-weight:700;font-size:15px;text-align:center}
+.hour.on{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* ticket */
+.tk{position:relative;display:grid;grid-template-columns:70px 1fr;background:var(--card);border-radius:var(--r);
+  overflow:hidden;border:1px solid var(--line);margin-bottom:9px}
+.tk .t{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:16px 0;
+  border-right:1px dashed var(--line)}
+.tk .t .dd{font-size:20px;font-weight:700;font-family:'Bricolage Grotesque',sans-serif;line-height:1}
+.tk .t .mm{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink3);font-weight:600}
+.tk::before,.tk::after{content:'';position:absolute;left:70px;width:12px;height:12px;border-radius:50%;
+  background:var(--bg);transform:translate(-50%,-50%);z-index:2}
+.tk::before{top:0}
+.tk::after{top:100%}
+.tk .body{padding:13px 14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.tk .title{font-weight:600;font-size:15px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.tk .meta{font-size:13px;color:var(--ink2)}
+.tk .meta .hh{font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--ink)}
+.rail{position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--accent)}
+.tk.pasado{opacity:.55}
+.tk.pasado .rail{background:#C7C3D6}
+.tk.cancelado .rail{background:var(--danger)}
+.tk.cancelado{border-color:#F0CBD5}
+.chip{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2.5px 7px;border-radius:6px}
+.chip.r{background:var(--accent-soft);color:var(--accent)}
+.chip.c{background:var(--danger-soft);color:var(--danger)}
+.chip.p{background:#E4E2EC;color:var(--ink2)}
+
+.btn{font-size:14px;font-weight:600;padding:8px 13px;border-radius:10px;background:#F2F0F7;color:var(--ink);
+  border:1px solid var(--line);white-space:nowrap}
+.btn:active{transform:scale(.98)}
+.btn.p{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.v{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.d{background:var(--danger-soft);color:var(--danger);border-color:#F0CBD5}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--ink2)}
+.btn.full{width:100%;text-align:center;padding:15px;font-size:16px;border-radius:13px}
+.btn[disabled]{opacity:.4}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.field label{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);font-weight:600}
+.field input{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:11px;background:#FAF9FC}
+.field input:focus{outline:2px solid var(--accent);outline-offset:-1px;background:#fff}
+.field .tip{font-size:12px;color:var(--ink3)}
+
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:var(--r);padding:30px 22px;
+  text-align:center;color:var(--ink2);font-size:14px}
+.empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:5px;font-family:'Bricolage Grotesque',sans-serif}
+.err{background:var(--danger-soft);border:1px solid #F0CBD5;color:var(--danger);font-size:13.5px;font-weight:500;
+  padding:11px 13px;border-radius:11px;margin-bottom:14px}
+.ok{background:var(--ok-soft);border:1px solid #BFE8DA;color:var(--ok);font-size:13.5px;font-weight:500;
+  padding:11px 13px;border-radius:11px;margin-bottom:14px}
+
+.hero{padding:34px 0 26px;text-align:center}
+.hero .mark{width:58px;height:58px;border-radius:17px;background:var(--ink);color:#fff;display:flex;
+  align-items:center;justify-content:center;margin:0 auto 18px;font-family:'Bricolage Grotesque';font-weight:800;font-size:25px}
+.hero h1{font-size:29px;line-height:1.1;margin-bottom:8px}
+.hero p{color:var(--ink2);font-size:15px;margin:0 auto;max-width:19em}
+
+.sumline{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:14.5px}
+.sumline:first-child{border-top:0}
+.sumline .k{color:var(--ink2)}
+.sumline .v{font-weight:600;text-align:right}
+
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(12px);
+  background:var(--ink);color:#fff;font-size:13.5px;font-weight:500;padding:11px 17px;border-radius:11px;z-index:80;
+  opacity:0;pointer-events:none;transition:.22s;max-width:88vw;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.spin{width:20px;height:20px;border:2.5px solid var(--line);border-top-color:var(--accent);border-radius:50%;
+  animation:sp .7s linear infinite;margin:40px auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+/* =====================================================================
+   CONFIGURACIÓN DE FIREBASE  ←  PEGÁ ACÁ LOS MISMOS DATOS
+   que pusiste en la app del comercio.
+   ===================================================================== */
+const firebaseConfig = {
+  apiKey: "AIzaSyAFCFH4hByY9R3WRf3TLSKX7GJf1IkwUsw",
+  authDomain: "turnero-8ce05.firebaseapp.com",
+  projectId: "turnero-8ce05",
+  storageBucket: "turnero-8ce05.firebasestorage.app",
+  messagingSenderId: "719367022171",
+  appId: "1:719367022171:web:95b706c59f4906fafd417e"
+};
+/* ===================================================================== */
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js";
+import { getAuth, signInAnonymously, onAuthStateChanged }
+  from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, updateDoc, collection, getDocs,
+  query, where, onSnapshot, deleteField, runTransaction }
+  from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
+
+/* ================= HELPERS ================= */
+const $=s=>document.querySelector(s);
+const app$=$('#app');
+const DOW=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const DOW3=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const toMin=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
+const toHM=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const parseISO=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const fmtLargo=s=>{const d=parseISO(s);return DOW[d.getDay()]+' '+d.getDate()+' de '+MES[d.getMonth()]};
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._x);t._x=setTimeout(()=>t.classList.remove('on'),2400)}
+const mem={};
+const guardar=(k,v)=>{mem[k]=v;try{localStorage.setItem(k,v)}catch(e){}};
+const leer=k=>{try{const v=localStorage.getItem(k);if(v!=null)return v}catch(e){}return mem[k]||null};
+const borrar=k=>{delete mem[k];try{localStorage.removeItem(k)}catch(e){}};
+
+/* ================= ESTADO ================= */
+let S={negocio:{nombre:'Turnos',telefono:'',url:''},
+        agenda:{duracion:30,anticipacion:30,dias:{}},
+        bloqueos:{slots:[],dias:[]},servicios:[]};
+let yo=null;                 // {dni,nombre,telefono,nacimiento}
+let misTurnos=[];
+let ocupacion={};            // { 'YYYY-MM-DD': {'10:00':true} }
+let db=null,auth=null,uid=null,cargado=false;
+let reservaEnCurso=null;     // {servicioId,fecha,hora,reprograma}
+let pantallaActual='inicio';
+
+/* ================= LÓGICA DE DISPONIBILIDAD ================= */
+function servicio(id){return S.servicios.find(s=>s.id===id)||{nombre:'Servicio',duracion:0,precio:''}}
+function durServicio(id){const s=servicio(id);return s.duracion&&s.duracion>0?s.duracion:S.agenda.duracion}
+function slotsQueOcupa(fecha,hora,servicioId){
+  const base=S.agenda.duracion,n=Math.max(1,Math.ceil(durServicio(servicioId)/base)),out=[];
+  for(let i=0;i<n;i++)out.push(toHM(toMin(hora)+i*base));
+  return out;
+}
+function horariosLibres(fecha,servicioId){
+  const d=parseISO(fecha),rangos=S.agenda.dias[d.getDay()]||[],base=S.agenda.duracion;
+  if(S.bloqueos.dias.includes(fecha))return [];
+  const oc=ocupacion[fecha]||{};
+  const ahora=new Date(),hoy=iso(ahora),minAhora=ahora.getHours()*60+ahora.getMinutes();
+  const libres=[];
+  rangos.forEach(r=>{
+    const ini=toMin(r.de),fin=toMin(r.a);
+    for(let m=ini;m+base<=fin;m+=base){
+      const h=toHM(m);
+      if(fecha<hoy||(fecha===hoy&&m<minAhora+30))continue;      // 30 min de margen
+      const necesita=slotsQueOcupa(fecha,h,servicioId);
+      const ultimo=toMin(necesita[necesita.length-1])+base;
+      if(ultimo>fin)continue;                                    // no entra en el rango
+      const chocan=necesita.some(x=>oc[x]||S.bloqueos.slots.includes(fecha+'|'+x));
+      if(!chocan)libres.push(h);
+    }
+  });
+  return libres;
+}
+function diasDisponibles(){
+  const out=[],hoy=new Date();
+  for(let i=0;i<Math.min(S.agenda.anticipacion,21);i++){
+    const d=new Date(hoy);d.setDate(hoy.getDate()+i);
+    const f=iso(d);
+    out.push({fecha:f,abierto:!S.bloqueos.dias.includes(f)&&(S.agenda.dias[d.getDay()]||[]).length>0});
+  }
+  return out;
+}
+async function cargarOcupacion(fechas){
+  await Promise.all(fechas.map(async f=>{
+    if(ocupacion[f])return;
+    try{const s=await getDoc(doc(db,'ocupacion',f));ocupacion[f]=s.exists()?s.data():{}}
+    catch(e){ocupacion[f]={}}
+  }));
+}
+
+/* ================= RENDER ================= */
+function topbar(titulo,volverA){
+  return `<div class="top" id="top"><div class="wrap inner">
+    ${volverA?`<button class="back" data-ir="${volverA}" aria-label="Volver">
+      <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>`:''}
+    <h1>${esc(titulo)}</h1></div></div>`;
+}
+function ir(p,extra){pantallaActual=p;render(extra)}
+
+function render(extra){
+  const p=pantallaActual;
+  if(!cargado){app$.innerHTML='<div class="spin"></div>';return}
+  if(p==='inicio')return vInicio();
+  if(p==='registro')return vRegistro(extra);
+  if(p==='ingreso')return vIngreso(extra);
+  if(p==='home')return vHome();
+  if(p==='servicio')return vServicio();
+  if(p==='fecha')return vFecha();
+  if(p==='hora')return vHora();
+  if(p==='confirmar')return vConfirmar();
+  if(p==='listo')return vListo(extra);
+  if(p==='cuenta')return vCuenta();
+}
+
+function vInicio(){
+  app$.innerHTML=`<div class="wrap">
+    <div class="hero">
+      <div class="mark">${esc((S.negocio.nombre||'T').trim()[0].toUpperCase())}</div>
+      <h1>${esc(S.negocio.nombre||'Pedir turno')}</h1>
+      <p>Reservá tu turno en el horario que te quede cómodo.</p>
+    </div>
+    <button class="btn full p" data-ir="ingreso" style="margin-bottom:10px">Ya tengo cuenta</button>
+    <button class="btn full" data-ir="registro">Registrarme</button>
+    <p style="text-align:center;color:var(--ink3);font-size:13px;margin-top:20px">
+      Necesitás una cuenta para reservar y para poder modificar tus turnos.</p>
+  </div>`;
+}
+
+function vRegistro(err){
+  app$.innerHTML=topbar('Crear cuenta','inicio')+`<div class="wrap">
+    <p style="color:var(--ink2);margin:0 0 18px">Se registra una sola vez. Después entrás con tu DNI.</p>
+    ${err?`<div class="err">${esc(err)}</div>`:''}
+    <div class="card">
+      <div class="field"><label>DNI</label>
+        <input type="text" inputmode="numeric" id="rDni" placeholder="30111222">
+        <span class="tip">Es tu usuario, sin puntos.</span></div>
+      <div class="field"><label>Nombre y apellido</label><input type="text" id="rNom" placeholder="Ana Gómez"></div>
+      <div class="field"><label>Teléfono</label><input type="tel" id="rTel" placeholder="3624 000000"></div>
+      <div class="field" style="margin-bottom:0"><label>Fecha de nacimiento</label>
+        <input type="date" id="rNac">
+        <span class="tip">Con el año vas a poder entrar después.</span></div>
+    </div>
+    <button class="btn full p" id="rOk">Crear cuenta</button>
+  </div>`;
+  $('#rOk').onclick=async()=>{
+    const dni=$('#rDni').value.replace(/\D/g,''),nom=$('#rNom').value.trim(),
+          tel=$('#rTel').value.trim(),nac=$('#rNac').value;
+    if(dni.length<6)return vRegistro('Revisá el DNI: tiene que tener al menos 6 números.');
+    if(!nom)return vRegistro('Falta tu nombre y apellido.');
+    if(!tel)return vRegistro('Falta el teléfono, lo usamos para avisarte cualquier cambio.');
+    if(!nac)return vRegistro('Falta la fecha de nacimiento.');
+    $('#rOk').disabled=true;
+    try{
+      const ref=doc(db,'clientes',dni);
+      const prev=await getDoc(ref);
+      if(prev.exists()){$('#rOk').disabled=false;return vIngreso('Ese DNI ya está registrado. Entrá con tu año de nacimiento.')}
+      await setDoc(ref,{nombre:nom,telefono:tel,nacimiento:nac,uid,creado:Date.now()});
+      yo={dni,nombre:nom,telefono:tel,nacimiento:nac};
+      guardar('turnero_dni',dni);
+      await cargarMisTurnos();
+      ir(reservaEnCurso?'servicio':'home');
+    }catch(e){$('#rOk').disabled=false;vRegistro('No se pudo crear la cuenta: '+(e.code||e.message))}
+  };
+}
+
+function vIngreso(msg,esError){
+  app$.innerHTML=topbar('Entrar','inicio')+`<div class="wrap">
+    <p style="color:var(--ink2);margin:0 0 18px">Ingresá con tu DNI y el año en que naciste.</p>
+    ${msg?`<div class="${esError===false?'ok':'err'}">${esc(msg)}</div>`:''}
+    <div class="card">
+      <div class="field"><label>DNI</label>
+        <input type="text" inputmode="numeric" id="iDni" placeholder="30111222" value="${esc(leer('turnero_dni')||'')}"></div>
+      <div class="field" style="margin-bottom:0"><label>Año de nacimiento</label>
+        <input type="text" inputmode="numeric" maxlength="4" id="iAnio" placeholder="1990"></div>
+    </div>
+    <button class="btn full p" id="iOk" style="margin-bottom:10px">Entrar</button>
+    <button class="btn full ghost" data-ir="registro">No tengo cuenta, quiero registrarme</button>
+  </div>`;
+  const go=async()=>{
+    const bloqueoHasta=+(leer('turnero_bloqueo')||0);
+    if(Date.now()<bloqueoHasta){
+      const s=Math.ceil((bloqueoHasta-Date.now())/1000);
+      return vIngreso(`Demasiados intentos. Probá de nuevo en ${s} segundos.`);
+    }
+    const dni=$('#iDni').value.replace(/\D/g,''),anio=$('#iAnio').value.trim();
+    if(!dni||anio.length!==4)return vIngreso('Completá el DNI y el año de nacimiento (4 números).');
+    $('#iOk').disabled=true;
+    try{
+      const s=await getDoc(doc(db,'clientes',dni));
+      if(!s.exists()||String(s.data().nacimiento||'').slice(0,4)!==anio){
+        const n=(+(leer('turnero_intentos')||0))+1;
+        guardar('turnero_intentos',String(n));
+        if(n>=5){guardar('turnero_bloqueo',String(Date.now()+60000));guardar('turnero_intentos','0')}
+        return vIngreso('Los datos no coinciden con ninguna cuenta.');
+      }
+      borrar('turnero_intentos');
+      const d=s.data();
+      yo={dni,nombre:d.nombre,telefono:d.telefono,nacimiento:d.nacimiento};
+      guardar('turnero_dni',dni);
+      if(d.uid!==uid){try{await updateDoc(doc(db,'clientes',dni),{uid})}catch(e){}}
+      await cargarMisTurnos();
+      ir(reservaEnCurso?'servicio':'home');
+    }catch(e){vIngreso('No se pudo entrar: '+(e.code||e.message))}
+  };
+  $('#iOk').onclick=go;
+  $('#iAnio').onkeydown=e=>{if(e.key==='Enter')go()};
+}
+
+function vHome(){
+  const hoy=iso(new Date());
+  const prox=misTurnos.filter(t=>t.estado==='reservado'&&t.fecha>=hoy).sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora));
+  const pasados=misTurnos.filter(t=>!(t.estado==='reservado'&&t.fecha>=hoy))
+    .sort((a,b)=>(b.fecha+b.hora).localeCompare(a.fecha+a.hora)).slice(0,6);
+  app$.innerHTML=topbar(S.negocio.nombre||'Mis turnos')+`<div class="wrap">
+    <p style="color:var(--ink2);margin:-4px 0 18px">Hola, ${esc((yo.nombre||'').split(' ')[0])}.</p>
+    <button class="btn full p" data-nuevo="1" style="margin-bottom:22px">Pedir un turno</button>
+    <div class="eyebrow" style="margin-bottom:10px">Próximos turnos</div>
+    ${prox.length?prox.map(t=>ticket(t,true)).join(''):
+      '<div class="empty"><b>No tenés turnos reservados</b>Cuando pidas uno va a aparecer acá.</div>'}
+    ${pasados.length?`<div class="eyebrow" style="margin:24px 0 10px">Historial</div>`+pasados.map(t=>ticket(t,false)).join(''):''}
+    <div style="height:18px"></div>
+    <button class="btn full ghost" data-ir="cuenta">Mis datos</button>
+  </div>`;
+}
+function ticket(t,accionable){
+  const d=parseISO(t.fecha),cancelado=t.estado==='cancelado';
+  const pasado=!cancelado&&!accionable;
+  return `<article class="tk ${cancelado?'cancelado':''} ${pasado?'pasado':''}"><span class="rail"></span>
+    <div class="t"><span class="mm">${DOW3[d.getDay()]}</span><span class="dd">${d.getDate()}</span><span class="mm">${MES[d.getMonth()]}</span></div>
+    <div class="body">
+      <div class="title">${esc(servicio(t.servicioId).nombre)}
+        ${cancelado?'<span class="chip c">Cancelado</span>':pasado?'<span class="chip p">Pasado</span>':'<span class="chip r">Reservado</span>'}</div>
+      <div class="meta"><span class="hh">${t.hora}</span> · ${durServicio(t.servicioId)} min${t.motivo?'<br>Motivo: '+esc(t.motivo):''}</div>
+      ${accionable?`<div class="acts">
+        <button class="btn" data-mover="${t.id}">Cambiar horario</button>
+        <button class="btn d" data-anular="${t.id}">Cancelar</button></div>`:''}
+    </div></article>`;
+}
+
+function vServicio(){
+  const activos=S.servicios.filter(s=>s.activo);
+  app$.innerHTML=topbar(reservaEnCurso&&reservaEnCurso.reprograma?'Nuevo horario':'Pedir turno','home')+`<div class="wrap">
+    <div class="steps"><i class="on"></i><i></i><i></i></div>
+    <div class="eyebrow" style="margin-bottom:10px">¿Qué te vas a hacer?</div>
+    ${activos.length?activos.map(s=>`
+      <button class="pick ${reservaEnCurso&&reservaEnCurso.servicioId===s.id?'on':''}" data-srv="${s.id}">
+        <span><span class="nm">${esc(s.nombre)}</span><span class="sub">${durServicio(s.id)} minutos</span></span>
+        ${s.precio?`<span class="price">${esc(s.precio)}</span>`:''}</button>`).join('')
+      :'<div class="empty"><b>No hay servicios disponibles</b>Volvé a intentar en un rato.</div>'}
+  </div>`;
+}
+function vFecha(){
+  const dias=diasDisponibles();
+  app$.innerHTML=topbar('Elegí el día','servicio')+`<div class="wrap">
+    <div class="steps"><i class="on"></i><i class="on"></i><i></i></div>
+    <div class="eyebrow" style="margin-bottom:10px">${esc(servicio(reservaEnCurso.servicioId).nombre)}</div>
+    <div class="strip" id="strip">${dias.map(d=>{
+      const x=parseISO(d.fecha);
+      return `<button class="day ${reservaEnCurso.fecha===d.fecha?'on':''}" data-fecha="${d.fecha}" ${d.abierto?'':'disabled'}>
+        <div class="dw">${DOW3[x.getDay()]}</div><div class="dn">${x.getDate()}</div><div class="mn">${MES[x.getMonth()]}</div></button>`;
+    }).join('')}</div>
+    <p style="color:var(--ink3);font-size:13px;margin-top:14px">Los días en gris no hay atención.</p>
+  </div>`;
+}
+function vHora(){
+  const libres=horariosLibres(reservaEnCurso.fecha,reservaEnCurso.servicioId);
+  app$.innerHTML=topbar('Elegí la hora','fecha')+`<div class="wrap">
+    <div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+    <div class="eyebrow" style="margin-bottom:10px">${esc(fmtLargo(reservaEnCurso.fecha))}</div>
+    ${libres.length?`<div class="hours">${libres.map(h=>`<button class="hour ${reservaEnCurso.hora===h?'on':''}" data-hora="${h}">${h}</button>`).join('')}</div>`
+      :'<div class="empty"><b>No quedan horarios ese día</b>Probá con otra fecha.</div>'}
+    <div style="height:16px"></div>
+    <button class="btn full ghost" data-ir="fecha">Elegir otro día</button>
+  </div>`;
+}
+function vConfirmar(){
+  const r=reservaEnCurso,s=servicio(r.servicioId);
+  app$.innerHTML=topbar('Confirmar','hora')+`<div class="wrap">
+    <div class="card">
+      <div class="sumline"><span class="k">Servicio</span><span class="v">${esc(s.nombre)}</span></div>
+      <div class="sumline"><span class="k">Día</span><span class="v">${esc(fmtLargo(r.fecha))}</span></div>
+      <div class="sumline"><span class="k">Hora</span><span class="v">${r.hora} · ${durServicio(r.servicioId)} min</span></div>
+      ${s.precio?`<div class="sumline"><span class="k">Precio</span><span class="v">${esc(s.precio)}</span></div>`:''}
+      <div class="sumline"><span class="k">A nombre de</span><span class="v">${esc(yo.nombre)}</span></div>
+    </div>
+    ${r.reprograma?'<p style="color:var(--ink2);font-size:13.5px;margin:0 0 14px">Se reemplaza tu turno anterior.</p>':''}
+    <button class="btn full p" id="cOk">${r.reprograma?'Confirmar el cambio':'Confirmar turno'}</button>
+    <div style="height:8px"></div>
+    <button class="btn full ghost" data-ir="hora">Cambiar la hora</button>
+  </div>`;
+  $('#cOk').onclick=async()=>{
+    $('#cOk').disabled=true;$('#cOk').textContent='Guardando…';
+    try{await confirmarReserva();ir('listo')}
+    catch(e){
+      $('#cOk').disabled=false;$('#cOk').textContent='Confirmar turno';
+      if(e.message==='ocupado'){ocupacion[reservaEnCurso.fecha]=null;delete ocupacion[reservaEnCurso.fecha];
+        await cargarOcupacion([reservaEnCurso.fecha]);toast('Alguien tomó ese horario recién');ir('hora')}
+      else toast('No se pudo confirmar: '+(e.code||e.message));
+    }
+  };
+}
+function vListo(){
+  const r=reservaEnCurso;
+  app$.innerHTML=`<div class="wrap"><div class="hero">
+      <div class="mark" style="background:var(--ok)">✓</div>
+      <h1>Turno confirmado</h1>
+      <p>${esc(fmtLargo(r.fecha))} a las ${r.hora}.<br>Te esperamos.</p>
+    </div>
+    <button class="btn full p" data-ir="home">Ver mis turnos</button></div>`;
+  reservaEnCurso=null;
+}
+function vCuenta(){
+  app$.innerHTML=topbar('Mis datos','home')+`<div class="wrap">
+    <div class="card">
+      <div class="sumline"><span class="k">DNI</span><span class="v">${esc(yo.dni)}</span></div>
+      <div class="sumline"><span class="k">Nombre</span><span class="v">${esc(yo.nombre)}</span></div>
+      <div class="sumline"><span class="k">Teléfono</span><span class="v">${esc(yo.telefono)}</span></div>
+    </div>
+    <div class="card">
+      <h3>Actualizar teléfono</h3>
+      <div class="hint" style="margin-bottom:12px">Es por donde te avisamos si hay algún cambio.</div>
+      <div class="field" style="margin-bottom:12px"><label>Teléfono</label><input type="tel" id="uTel" value="${esc(yo.telefono)}"></div>
+      <button class="btn full" id="uOk">Guardar</button>
+    </div>
+    <button class="btn full ghost" id="salir">Cerrar sesión</button>
+  </div>`;
+  $('#uOk').onclick=async()=>{
+    const tel=$('#uTel').value.trim();if(!tel)return;
+    try{await updateDoc(doc(db,'clientes',yo.dni),{telefono:tel});yo.telefono=tel;toast('Teléfono actualizado');ir('cuenta')}
+    catch(e){toast('No se pudo guardar')}
+  };
+  $('#salir').onclick=()=>{yo=null;misTurnos=[];borrar('turnero_dni');ir('inicio')};
+}
+
+/* ================= ACCIONES ================= */
+async function cargarMisTurnos(){
+  if(!yo)return;
+  try{
+    const s=await getDocs(query(collection(db,'turnos'),where('cliente.dni','==',yo.dni)));
+    misTurnos=s.docs.map(d=>Object.assign({id:d.id},d.data()));
+  }catch(e){console.error(e);misTurnos=[]}
+}
+async function confirmarReserva(){
+  const r=reservaEnCurso;
+  const slots=slotsQueOcupa(r.fecha,r.hora,r.servicioId);
+  const id=r.fecha+'_'+r.hora.replace(':','');
+  await runTransaction(db,async tx=>{
+    const ref=doc(db,'turnos',id);
+    const prev=await tx.get(ref);
+    if(prev.exists())throw new Error('ocupado');
+    const ocRef=doc(db,'ocupacion',r.fecha);
+    const ocSnap=await tx.get(ocRef);
+    const oc=ocSnap.exists()?ocSnap.data():{};
+    if(slots.some(h=>oc[h]))throw new Error('ocupado');
+    tx.set(ref,{fecha:r.fecha,hora:r.hora,servicioId:r.servicioId,
+      cliente:{dni:yo.dni,nombre:yo.nombre,telefono:yo.telefono},
+      estado:'reservado',origen:'cliente',creado:Date.now()});
+    const add={};slots.forEach(h=>add[h]=true);
+    tx.set(ocRef,add,{merge:true});
+  });
+  ocupacion[r.fecha]=Object.assign(ocupacion[r.fecha]||{},slots.reduce((a,h)=>(a[h]=true,a),{}));
+  if(r.reprograma)await anular(r.reprograma,true);
+  await cargarMisTurnos();
+}
+async function anular(id,silencioso){
+  const t=misTurnos.find(x=>x.id===id);if(!t)return;
+  const slots=slotsQueOcupa(t.fecha,t.hora,t.servicioId);
+  const quitar={};slots.forEach(h=>quitar[h]=deleteField());
+  try{
+    await deleteDoc(doc(db,'turnos',id));
+    await setDoc(doc(db,'ocupacion',t.fecha),quitar,{merge:true});
+    if(ocupacion[t.fecha])slots.forEach(h=>delete ocupacion[t.fecha][h]);
+    await cargarMisTurnos();
+    if(!silencioso){toast('Turno cancelado');ir('home')}
+  }catch(e){if(!silencioso)toast('No se pudo cancelar: '+(e.code||e.message))}
+}
+
+/* ================= EVENTOS ================= */
+app$.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.ir)return ir(d.ir);
+  if(d.nuevo){reservaEnCurso={servicioId:null,fecha:null,hora:null,reprograma:null};return ir('servicio')}
+  if(d.srv){
+    if(!reservaEnCurso)reservaEnCurso={};
+    reservaEnCurso.servicioId=d.srv;reservaEnCurso.hora=null;
+    const dias=diasDisponibles().filter(x=>x.abierto).map(x=>x.fecha);
+    await cargarOcupacion(dias.slice(0,10));
+    return ir('fecha');
+  }
+  if(d.fecha){
+    reservaEnCurso.fecha=d.fecha;reservaEnCurso.hora=null;
+    await cargarOcupacion([d.fecha]);
+    return ir('hora');
+  }
+  if(d.hora){reservaEnCurso.hora=d.hora;return ir('confirmar')}
+  if(d.mover){
+    const t=misTurnos.find(x=>x.id===d.mover);
+    reservaEnCurso={servicioId:t.servicioId,fecha:null,hora:null,reprograma:t.id};
+    await cargarOcupacion(diasDisponibles().filter(x=>x.abierto).map(x=>x.fecha).slice(0,10));
+    return ir('fecha');
+  }
+  if(d.anular){
+    if(confirm('¿Seguro que querés cancelar este turno?'))return anular(d.anular);
+  }
+});
+addEventListener('scroll',()=>{const t=$('#top');if(t)t.classList.toggle('scrolled',scrollY>4)});
+
+/* ================= ARRANQUE ================= */
+async function arrancar(){
+  const [n,a,b,sv]=await Promise.all([
+    getDoc(doc(db,'config','negocio')),
+    getDoc(doc(db,'config','agenda')),
+    getDoc(doc(db,'config','bloqueos')),
+    getDocs(collection(db,'servicios'))
+  ]);
+  if(n.exists())S.negocio=Object.assign(S.negocio,n.data());
+  if(a.exists())S.agenda=Object.assign(S.agenda,a.data());
+  if(b.exists())S.bloqueos=Object.assign({slots:[],dias:[]},b.data());
+  S.servicios=sv.docs.map(d=>Object.assign({id:d.id},d.data())).sort((x,y)=>(x.orden||0)-(y.orden||0));
+  document.title=(S.negocio.nombre||'Pedir turno');
+
+  // sesión recordada
+  const dni=leer('turnero_dni');
+  if(dni){
+    try{
+      const s=await getDoc(doc(db,'clientes',dni));
+      if(s.exists()){const c=s.data();yo={dni,nombre:c.nombre,telefono:c.telefono,nacimiento:c.nacimiento};
+        if(c.uid!==uid){try{await updateDoc(doc(db,'clientes',dni),{uid})}catch(e){}}
+        await cargarMisTurnos();}
+    }catch(e){}
+  }
+  cargado=true;
+
+  // link de reprogramación enviado por el comercio
+  const rp=new URLSearchParams(location.search).get('reprogramar');
+  if(rp){
+    if(yo){
+      const t=misTurnos.find(x=>x.id===rp);
+      if(t){reservaEnCurso={servicioId:t.servicioId,fecha:null,hora:null,reprograma:t.id};
+        await cargarOcupacion(diasDisponibles().filter(x=>x.abierto).map(x=>x.fecha).slice(0,10));
+        return ir('fecha');}
+      reservaEnCurso={servicioId:null,fecha:null,hora:null,reprograma:null};
+      return ir('servicio');
+    }
+    reservaEnCurso={servicioId:null,fecha:null,hora:null,reprograma:null};
+    return ir('ingreso');
+  }
+  ir(yo?'home':'inicio');
+}
+
+if(!firebaseConfig.apiKey){
+  app$.innerHTML=`<div class="wrap"><div class="hero"><div class="mark">T</div>
+    <h1>Falta conectar Firebase</h1>
+    <p>Abrí este archivo con un editor de texto y pegá en <code>firebaseConfig</code>
+    los mismos datos que usaste en la app del comercio.</p></div></div>`;
+}else{
+  const fbapp=initializeApp(firebaseConfig);
+  auth=getAuth(fbapp);db=getFirestore(fbapp);
+  onAuthStateChanged(auth,u=>{
+    if(u){uid=u.uid;arrancar().catch(e=>{
+      app$.innerHTML=`<div class="wrap"><div class="hero"><div class="mark">!</div>
+        <h1>No se pudo conectar</h1><p>${esc(e.code||e.message)}</p></div></div>`;});
+    }
+  });
+  signInAnonymously(auth).catch(e=>{
+    app$.innerHTML=`<div class="wrap"><div class="hero"><div class="mark">!</div>
+      <h1>No se pudo conectar</h1><p>Revisá que el acceso anónimo esté activado en Firebase Authentication.<br>${esc(e.code||'')}</p></div></div>`;
+  });
+}
+</script>
+</body>
+</html>
