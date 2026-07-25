@@ -9,8 +9,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#EDEBF3;--card:#FFFFFF;--ink:#181725;--ink2:#605D75;--ink3:#908CA5;
-  --line:#DCD8E8;--accent:#4B3BE0;--accent-soft:#EBE8FF;
+  --bg:#FDF0F5;--card:#FFFFFF;--ink:#3A1E2C;--ink2:#8A6472;--ink3:#B995A5;
+  --line:#F3D6E1;--accent:#E23B7D;--accent-soft:#FCE4EE;
   --danger:#C43C5C;--danger-soft:#FBE7EC;--ok:#0E8F6E;--ok-soft:#E2F5EF;
   --r:14px;--pad:18px;
 }
@@ -48,8 +48,9 @@ input,select{font-family:inherit;font-size:16px;color:var(--ink)}
 .pick{width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--r);
   padding:14px 16px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .pick.on{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.pick>span:first-child{display:flex;flex-direction:column}
 .pick .nm{font-weight:600}
-.pick .sub{font-size:12.5px;color:var(--ink2);margin-top:1px}
+.pick .sub{font-size:12.5px;color:var(--ink2);margin-top:3px}
 .pick .price{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;color:var(--ink2);flex:0 0 auto}
 .pick.on .price{color:var(--accent)}
 
@@ -60,7 +61,7 @@ input,select{font-family:inherit;font-size:16px;color:var(--ink)}
 .day .dw{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink3);font-weight:600}
 .day .dn{font-size:20px;font-weight:700;line-height:1.2}
 .day .mn{font-size:10px;color:var(--ink3)}
-.day.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.day.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .day.on .dw,.day.on .mn{color:#B9B4D6}
 .day[disabled]{opacity:.32}
 
@@ -97,7 +98,7 @@ input,select{font-family:inherit;font-size:16px;color:var(--ink)}
 .btn{font-size:14px;font-weight:600;padding:8px 13px;border-radius:10px;background:#F2F0F7;color:var(--ink);
   border:1px solid var(--line);white-space:nowrap}
 .btn:active{transform:scale(.98)}
-.btn.p{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.p{background:var(--accent);color:#fff;border-color:var(--accent)}
 .btn.v{background:var(--accent);color:#fff;border-color:var(--accent)}
 .btn.d{background:var(--danger-soft);color:var(--danger);border-color:#F0CBD5}
 .btn.ghost{background:transparent;border-color:transparent;color:var(--ink2)}
@@ -120,7 +121,7 @@ input,select{font-family:inherit;font-size:16px;color:var(--ink)}
   padding:11px 13px;border-radius:11px;margin-bottom:14px}
 
 .hero{padding:34px 0 26px;text-align:center}
-.hero .mark{width:58px;height:58px;border-radius:17px;background:var(--ink);color:#fff;display:flex;
+.hero .mark{width:58px;height:58px;border-radius:17px;background:var(--accent);color:#fff;display:flex;
   align-items:center;justify-content:center;margin:0 auto 18px;font-family:'Bricolage Grotesque';font-weight:800;font-size:25px}
 .hero h1{font-size:29px;line-height:1.1;margin-bottom:8px}
 .hero p{color:var(--ink2);font-size:15px;margin:0 auto;max-width:19em}
@@ -288,26 +289,26 @@ function vRegistro(err){
         <span class="tip">Es tu usuario, sin puntos.</span></div>
       <div class="field"><label>Nombre y apellido</label><input type="text" id="rNom" placeholder="Ana Gómez"></div>
       <div class="field"><label>Teléfono</label><input type="tel" id="rTel" placeholder="3624 000000"></div>
-      <div class="field" style="margin-bottom:0"><label>Fecha de nacimiento</label>
-        <input type="date" id="rNac">
-        <span class="tip">Con el año vas a poder entrar después.</span></div>
+      <div class="field" style="margin-bottom:0"><label>Año de nacimiento</label>
+        <input type="text" inputmode="numeric" maxlength="4" id="rNac" placeholder="1990">
+        <span class="tip">4 números. Es la clave con la que vas a entrar después.</span></div>
     </div>
     <button class="btn full p" id="rOk">Crear cuenta</button>
   </div>`;
   $('#rOk').onclick=async()=>{
     const dni=$('#rDni').value.replace(/\D/g,''),nom=$('#rNom').value.trim(),
-          tel=$('#rTel').value.trim(),nac=$('#rNac').value;
+          tel=$('#rTel').value.trim(),nac=$('#rNac').value.replace(/\D/g,'');
     if(dni.length<6)return vRegistro('Revisá el DNI: tiene que tener al menos 6 números.');
     if(!nom)return vRegistro('Falta tu nombre y apellido.');
     if(!tel)return vRegistro('Falta el teléfono, lo usamos para avisarte cualquier cambio.');
-    if(!nac)return vRegistro('Falta la fecha de nacimiento.');
+    if(nac.length!==4)return vRegistro('El año de nacimiento tiene que tener 4 números.');
     $('#rOk').disabled=true;
     try{
       const ref=doc(db,'clientes',dni);
       const prev=await getDoc(ref);
       if(prev.exists()){$('#rOk').disabled=false;return vIngreso('Ese DNI ya está registrado. Entrá con tu año de nacimiento.')}
       await setDoc(ref,{nombre:nom,telefono:tel,nacimiento:nac,uid,creado:Date.now()});
-      yo={dni,nombre:nom,telefono:tel,nacimiento:nac};
+      yo={dni,nombre:nom,telefono:tel,nacimiento:nac,email:'',nacimientoFecha:''};
       guardar('turnero_dni',dni);
       await cargarMisTurnos();
       ir(reservaEnCurso?'servicio':'home');
@@ -347,7 +348,7 @@ function vIngreso(msg,esError){
       }
       borrar('turnero_intentos');
       const d=s.data();
-      yo={dni,nombre:d.nombre,telefono:d.telefono,nacimiento:d.nacimiento};
+      yo={dni,nombre:d.nombre,telefono:d.telefono,nacimiento:d.nacimiento,email:d.email||'',nacimientoFecha:d.nacimientoFecha||''};
       guardar('turnero_dni',dni);
       if(d.uid!==uid){try{await updateDoc(doc(db,'clientes',dni),{uid})}catch(e){}}
       await cargarMisTurnos();
@@ -474,20 +475,33 @@ function vCuenta(){
     <div class="card">
       <div class="sumline"><span class="k">DNI</span><span class="v">${esc(yo.dni)}</span></div>
       <div class="sumline"><span class="k">Nombre</span><span class="v">${esc(yo.nombre)}</span></div>
-      <div class="sumline"><span class="k">Teléfono</span><span class="v">${esc(yo.telefono)}</span></div>
     </div>
     <div class="card">
-      <h3>Actualizar teléfono</h3>
-      <div class="hint" style="margin-bottom:12px">Es por donde te avisamos si hay algún cambio.</div>
-      <div class="field" style="margin-bottom:12px"><label>Teléfono</label><input type="tel" id="uTel" value="${esc(yo.telefono)}"></div>
-      <button class="btn full" id="uOk">Guardar</button>
+      <h3>Mis datos de contacto</h3>
+      <div class="hint" style="margin-bottom:12px">El correo y la fecha son opcionales. Completalos si querés.</div>
+      <div class="field" style="margin-bottom:12px"><label>Teléfono</label>
+        <input type="tel" id="uTel" value="${esc(yo.telefono||'')}"></div>
+      <div class="field" style="margin-bottom:12px"><label>Correo electrónico</label>
+        <input type="email" id="uMail" placeholder="tucorreo@ejemplo.com" value="${esc(yo.email||'')}"></div>
+      <div class="field" style="margin-bottom:12px"><label>Fecha de nacimiento</label>
+        <input type="date" id="uNacF" value="${esc(yo.nacimientoFecha||'')}">
+        <span class="tip">No cambia tu clave de ingreso, que sigue siendo el año.</span></div>
+      <button class="btn full p" id="uOk">Guardar cambios</button>
     </div>
     <button class="btn full ghost" id="salir">Cerrar sesión</button>
   </div>`;
   $('#uOk').onclick=async()=>{
-    const tel=$('#uTel').value.trim();if(!tel)return;
-    try{await updateDoc(doc(db,'clientes',yo.dni),{telefono:tel});yo.telefono=tel;toast('Teléfono actualizado');ir('cuenta')}
-    catch(e){toast('No se pudo guardar')}
+    const tel=$('#uTel').value.trim();
+    const email=$('#uMail').value.trim();
+    const nacF=$('#uNacF').value;
+    if(!tel)return toast('El teléfono no puede quedar vacío');
+    if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return toast('Revisá el correo');
+    $('#uOk').disabled=true;
+    try{
+      await updateDoc(doc(db,'clientes',yo.dni),{telefono:tel,email,nacimientoFecha:nacF});
+      yo.telefono=tel;yo.email=email;yo.nacimientoFecha=nacF;
+      toast('Datos guardados');ir('cuenta');
+    }catch(e){$('#uOk').disabled=false;toast('No se pudo guardar')}
   };
   $('#salir').onclick=()=>{yo=null;misTurnos=[];borrar('turnero_dni');ir('inicio')};
 }
@@ -587,7 +601,7 @@ async function arrancar(){
   if(dni){
     try{
       const s=await getDoc(doc(db,'clientes',dni));
-      if(s.exists()){const c=s.data();yo={dni,nombre:c.nombre,telefono:c.telefono,nacimiento:c.nacimiento};
+      if(s.exists()){const c=s.data();yo={dni,nombre:c.nombre,telefono:c.telefono,nacimiento:c.nacimiento,email:c.email||'',nacimientoFecha:c.nacimientoFecha||''};
         if(c.uid!==uid){try{await updateDoc(doc(db,'clientes',dni),{uid})}catch(e){}}
         await cargarMisTurnos();}
     }catch(e){}
